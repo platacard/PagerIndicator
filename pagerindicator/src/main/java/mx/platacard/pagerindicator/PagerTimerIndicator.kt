@@ -147,11 +147,6 @@ private fun PagerTimerIndicator(
 
     val inactiveColor = color.copy(alpha = color.alpha * inactiveAlpha)
 
-    // The page that is left keeps its progress while its timer collapses into a dot,
-    // even though the progress is already reset for the new page.
-    val lastDrawn = remember { DrawnProgress(currentPage) }
-    val previous = remember(currentPage) { lastDrawn.copy() }
-
     PagerIndicatorInternal(
         pageCount = pageCount,
         currentPageFraction = currentPageFraction,
@@ -167,16 +162,12 @@ private fun PagerTimerIndicator(
         activeDotMainSize = timerWidth,
         packed = true,
         dotState = ::calculateCenteredDotStateForPage,
-        onDrawDot = { page, topLeft, size, selection ->
-            val pageProgress = when (page) {
-                currentPage -> progress().coerceIn(0f, 1f).also {
-                    lastDrawn.page = page
-                    lastDrawn.progress = it
-                }
-                previous.page -> previous.progress
-                else -> 0f
+        // Only the current page is filled: the page that is left turns into an inactive dot at once,
+        // without fading through a pale accent color.
+        onDrawDot = { page, topLeft, size, _ ->
+            if (page == currentPage) {
+                drawTimerProgress(topLeft, size, progress().coerceIn(0f, 1f), color)
             }
-            drawTimerProgress(topLeft, size, pageProgress, color, alpha = selection)
         },
     )
 }
@@ -186,10 +177,7 @@ private fun DrawScope.drawTimerProgress(
     size: Size,
     progress: Float,
     color: Color,
-    alpha: Float,
 ) {
-    if (alpha <= 0f) return
-
     val radius = CornerRadius(size.height / 2f)
     val track = Path().apply {
         addRoundRect(RoundRect(topLeft.x, topLeft.y, topLeft.x + size.width, topLeft.y + size.height, radius))
@@ -203,11 +191,6 @@ private fun DrawScope.drawTimerProgress(
             topLeft = topLeft,
             size = Size(pillWidth, size.height),
             cornerRadius = radius,
-            alpha = alpha,
         )
     }
-}
-
-private class DrawnProgress(var page: Int, var progress: Float = 0f) {
-    fun copy() = DrawnProgress(page, progress)
 }

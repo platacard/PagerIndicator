@@ -188,20 +188,19 @@ private fun DrawScope.drawTimerProgress(
     color: Color,
     alpha: Float,
 ) {
-    val progressWidth = size.width * progress
-    if (progressWidth <= 0f || alpha <= 0f) return
+    if (alpha <= 0f) return
 
     val radius = CornerRadius(size.height / 2f)
     val track = Path().apply {
         addRoundRect(RoundRect(topLeft.x, topLeft.y, topLeft.x + size.width, topLeft.y + size.height, radius))
     }
-    // The progress is a pill that slides in from the left, so its right end is always rounded
-    // and it stays inside the track while it is narrower than its height.
-    val pillWidth = max(progressWidth, size.height)
+    // The progress is a pill that starts as a round dot at the left end of the timer and stretches
+    // to its full width, so its right end is always rounded.
+    val pillWidth = max(size.width * progress, size.height)
     clipPath(track) {
         drawRoundRect(
             color = color,
-            topLeft = Offset(topLeft.x + progressWidth - pillWidth, topLeft.y),
+            topLeft = topLeft,
             size = Size(pillWidth, size.height),
             cornerRadius = radius,
             alpha = alpha,
